@@ -1,121 +1,265 @@
+
+# PUSL 3205 - Lab Sheet 1
+# Sentiment Analysis Using Traditional Machine Learning
+
+import os
+import re
+import zipfile
+import requests
 import pandas as pd
 import numpy as np
-import re
-import os
-import urllib.request
-import zipfile
-import nltk
-from nltk.corpus import stopwords
+import matplotlib.pyplot as plt
+import seaborn as sns
+
 from collections import Counter
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, classification_report
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    classification_report,
+    confusion_matrix
+)
 
-# Download necessary NLTK data silently
-nltk.download('stopwords', quiet=True)
-nltk.download('punkt', quiet=True)
+# --------------------------------------------------
+# 1. DOWNLOAD AND LOAD THE DATASET
+# --------------------------------------------------
 
-# --- TASK 1: Download and load the dataset ---
-print("--- TASK 1: Loading Dataset ---")
-url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00331/sentiment%20labelled%20sentences.zip"
-zip_path = "sentiment.zip"
+print("Downloading dataset...")
 
-if not os.path.exists("sentiment labelled sentences"):
-    print("Downloading dataset from UCI...")
-    urllib.request.urlretrieve(url, zip_path)
-    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-        zip_ref.extractall(".")
-    print("Download complete.")
+url = "https://archive.ics.uci.edu/static/public/331/sentiment+labelled+sentences.zip"
 
-# The dataset has 3 files (Amazon, IMDB, Yelp). Let's load and combine them.
-filepaths = [
-    "sentiment labelled sentences/amazon_cells_labelled.txt",
-    "sentiment labelled sentences/imdb_labelled.txt",
-    "sentiment labelled sentences/yelp_labelled.txt"
+response = requests.get(url)
+response.raise_for_status()
+
+with open("sentiment_dataset.zip", "wb") as file:
+    file.write(response.content)
+
+with zipfile.ZipFile("sentiment_dataset.zip", "r") as zip_ref:
+    zip_ref.extractall("sentiment_dataset")
+
+print("Dataset downloaded successfully!")
+
+# Load all three datasets
+
+files = [
+    "amazon_cells_labelled.txt",
+    "imdb_labelled.txt",
+    "yelp_labelled.txt"
 ]
 
-data = []
-for fp in filepaths:
-    if os.path.exists(fp):
-        df_temp = pd.read_csv(fp, sep='\t', header=None, names=['text', 'label'])
-        data.append(df_temp)
+dataframes = []
 
-df = pd.concat(data, ignore_index=True)
-print(f"Dataset loaded. Total rows: {len(df)}")
+for filename in files:
+    filepath = os.path.join(
+        "sentiment_dataset",
+        "sentiment labelled sentences",
+        filename
+    )
 
-# --- TASK 2: Basic text preprocessing ---
-print("\n--- TASK 2: Text Preprocessing ---")
+    df = pd.read_csv(
+        filepath,
+        sep="\t",
+        header=None,
+        names=["text", "label"]
+    )
+
+    dataframes.append(df)
+
+data = pd.concat(dataframes, ignore_index=True)
+
+print("\nDataset loaded successfully!")
+print(data.head())
+print("\nDataset shape:", data.shape)
+print("\nMissing values:\n", data.isnull().sum())
+
+# --------------------------------------------------
+# 2. TEXT PREPROCESSING
+# --------------------------------------------------
+
 def preprocess_text(text):
-    text = text.lower() # Convert to lowercase
-    text = re.sub(r'[^a-zA-Z\s]', '', text) # Remove punctuation and numbers
-    text = re.sub(r'\s+', ' ', text).strip() # Remove extra whitespace
-    return text
 
-df['clean_text'] = df['text'].apply(preprocess_text)
+    text = text.lower()
 
-# Compare original and preprocessed
-print("Original vs Preprocessed (First 3 rows):")
-for i in range(3):
-    print(f"Original: {df['text'].iloc[i]}")
-    print(f"Cleaned : {df['clean_text'].iloc[i]}\n")
+    text = re.sub(r"[^a-zA-Z0-9\s]", "", text)
 
-# --- TASK 3: Explore the text data ---
-print("--- TASK 3: Explore Text Data ---")
-print("Positive Examples:")
-print(df[df['label'] == 1]['clean_text'].head(3).tolist())
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+data["clean_text"] = data["text"].apply(preprocess_text)
+
+print("\nOriginal and Preprocessed Text:")
+
+print(data[["text", "clean_text"]].head(10))
+
+# --------------------------------------------------
+# 3. EXPLORE THE TEXT DATA
+# --------------------------------------------------
+
+print("\nPositive Examples:")
+
+print(data[data["label"] == 1]["text"].head())
+
 print("\nNegative Examples:")
-print(df[df['label'] == 0]['clean_text'].head(3).tolist())
 
-# Identify frequently occurring words
-all_words = ' '.join(df['clean_text']).split()
-freq_words = Counter(all_words).most_common(10)
-print("\nTop 10 Most Frequent Words:")
-for word, count in freq_words:
-    print(f"{word}: {count}")
+print(data[data["label"] == 0]["text"].head())
 
-# --- TASK 4: Split the dataset ---
-print("\n--- TASK 4: Splitting Data ---")
-X = df['clean_text']
-y = df['label']
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-print(f"Training set size: {len(X_train)} | Testing set size: {len(X_test)}")
+# Class distribution
 
-# --- TASK 5: Create BOW representation ---
-print("\n--- TASK 5: Bag of Words (BOW) ---")
+sns.countplot(x="label", data=data)
+
+plt.title("Positive and Negative Sentiment Distribution")
+plt.xlabel("Sentiment (0 = Negative, 1 = Positive)")
+plt.ylabel("Number of Reviews")
+plt.show()
+
+# Frequently occurring words
+
+all_words = " ".join(data["clean_text"]).split()
+
+word_counts = Counter(all_words)
+
+print("\nMost Frequently Occurring Words:")
+
+print(word_counts.most_common(20))
+
+# Compare positive and negative words
+
+positive_text = " ".join(
+    data[data["label"] == 1]["clean_text"]
+)
+
+negative_text = " ".join(
+    data[data["label"] == 0]["clean_text"]
+)
+
+positive_words = Counter(positive_text.split())
+negative_words = Counter(negative_text.split())
+
+print("\nMost Common Positive Words:")
+print(positive_words.most_common(15))
+
+print("\nMost Common Negative Words:")
+print(negative_words.most_common(15))
+
+# --------------------------------------------------
+# 4. SPLIT THE DATASET
+# --------------------------------------------------
+
+X = data["clean_text"]
+y = data["label"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining samples:", len(X_train))
+print("Testing samples:", len(X_test))
+
+# --------------------------------------------------
+# 5. CREATE BAG OF WORDS (BOW) REPRESENTATION
+# --------------------------------------------------
+
 vectorizer = CountVectorizer()
+
 X_train_bow = vectorizer.fit_transform(X_train)
+
 X_test_bow = vectorizer.transform(X_test)
-print(f"BOW Matrix shape (Train): {X_train_bow.shape}")
 
-# --- TASK 6: Train an ML model ---
-print("\n--- TASK 6: Training Model (Logistic Regression) ---")
+print("\nBag of Words Representation Created!")
+
+print("Training matrix shape:", X_train_bow.shape)
+print("Testing matrix shape:", X_test_bow.shape)
+
+# --------------------------------------------------
+# 6. TRAIN MACHINE LEARNING MODEL
+# --------------------------------------------------
+
 model = LogisticRegression(max_iter=1000)
-model.fit(X_train_bow, y_train)
-print("Model trained successfully.")
 
-# --- TASK 7: Evaluate the model's performance ---
-print("\n--- TASK 7: Evaluation ---")
+model.fit(X_train_bow, y_train)
+
+print("\nLogistic Regression Model Trained Successfully!")
+
+# --------------------------------------------------
+# 7. EVALUATE MODEL PERFORMANCE
+# --------------------------------------------------
+
 y_pred = model.predict(X_test_bow)
 
-print(f"Accuracy : {accuracy_score(y_test, y_pred):.4f}")
-print(f"Precision: {precision_score(y_test, y_pred):.4f}")
-print(f"Recall   : {recall_score(y_test, y_pred):.4f}")
-print(f"F1 Score : {f1_score(y_test, y_pred):.4f}")
-print("\nDetailed Classification Report:\n", classification_report(y_test, y_pred))
+accuracy = accuracy_score(y_test, y_pred)
 
-# --- TASK 8: Test with new sentence ---
-print("--- TASK 8: Test with New Sentence ---")
+precision = precision_score(y_test, y_pred)
+
+recall = recall_score(y_test, y_pred)
+
+f1 = f1_score(y_test, y_pred)
+
+print("\nMODEL EVALUATION RESULTS")
+
+print("Accuracy :", round(accuracy * 100, 2), "%")
+print("Precision:", round(precision, 4))
+print("Recall   :", round(recall, 4))
+print("F1 Score :", round(f1, 4))
+
+print("\nClassification Report:")
+
+print(classification_report(y_test, y_pred))
+
+# Confusion Matrix
+
+cm = confusion_matrix(y_test, y_pred)
+
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Negative", "Positive"],
+    yticklabels=["Negative", "Positive"]
+)
+
+plt.title("Confusion Matrix")
+plt.xlabel("Predicted Sentiment")
+plt.ylabel("Actual Sentiment")
+plt.show()
+
+# --------------------------------------------------
+# 8. TEST WITH A NEW SENTENCE
+# --------------------------------------------------
+
 new_sentences = [
-    "This movie was absolutely fantastic and I loved every minute of it.",
-    "I hated this product. It broke after two days and the service was terrible."
+    "This product is amazing and I really love it",
+    "The service was terrible and I am very disappointed",
+    "The movie was enjoyable and fantastic",
+    "I hate this product and it is very bad"
 ]
 
-for sentence in new_sentences:
-    clean_sentence = preprocess_text(sentence)
-    bow_sentence = vectorizer.transform([clean_sentence])
-    prediction = model.predict(bow_sentence)[0]
-    
+new_sentences_clean = [
+    preprocess_text(sentence)
+    for sentence in new_sentences
+]
+
+new_sentences_bow = vectorizer.transform(new_sentences_clean)
+
+predictions = model.predict(new_sentences_bow)
+
+print("\nNEW SENTENCE PREDICTIONS")
+
+for sentence, prediction in zip(new_sentences, predictions):
+
     sentiment = "Positive" if prediction == 1 else "Negative"
-    print(f"\nSentence: '{sentence}'")
-    print(f"Predicted Sentiment: {sentiment}")
+
+    print("\nSentence:", sentence)
+    print("Predicted Sentiment:", sentiment)
+
+print("\nLAB SHEET 1 COMPLETED SUCCESSFULLY!")
