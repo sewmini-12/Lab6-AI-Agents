@@ -1,0 +1,21 @@
+Verification performed on 2026-12-03
+
+PASS: All eight Python source files parsed without syntax errors.
+PASS: Lab 2 JavaScript passed Node.js --check.
+PASS: Lab 4 contains 32 training QA pairs and five held-out questions.
+PASS: No exact question overlap between those training and held-out sets.
+PASS: Lab 5 sample generation ran successfully.
+PASS: Eight sample PDFs contain readable text; ten evaluation questions
+      have valid supporting-document paths.
+
+NOT EXECUTED: Lab 1 dataset download and classifier evaluation; Lab 3
+Transformer training; Lab 4 LoRA/QLoRA training; Lab 5 Ollama chat and
+baseline/enhanced retrieval experiments; browser interaction testing.
+Dependency installation for the complete ML stacks was not verified.
+Use Python 3.12 and each lab's setup instructions. GPU/LLM execution may
+require substantial downloads, memory and time. The checks above are
+limited checks, not proof that every application runs end to end.
+
+No measured ML scores or completed user studies are fabricated. Run the
+experiments and fill in the actual findings before submission. Lab 5's
+report is a methodology/report scaffold until those experiments are run.

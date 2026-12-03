@@ -1,0 +1,71 @@
+[
+  {
+    "question": "How many books can students borrow and for how long?",
+    "reference_answer": "Three books for fourteen days.",
+    "supporting_documents": [
+      "library.pdf"
+    ]
+  },
+  {
+    "question": "Who approves late module registration?",
+    "reference_answer": "The programme coordinator.",
+    "supporting_documents": [
+      "registration.pdf"
+    ]
+  },
+  {
+    "question": "When must an extension request be submitted?",
+    "reference_answer": "At least three working days before the deadline.",
+    "supporting_documents": [
+      "assessment.pdf"
+    ]
+  },
+  {
+    "question": "What is the prerequisite for CS201?",
+    "reference_answer": "CS101 Programming Fundamentals.",
+    "supporting_documents": [
+      "computing.pdf"
+    ]
+  },
+  {
+    "question": "Where can a student request a fee instalment plan?",
+    "reference_answer": "The Finance Office.",
+    "supporting_documents": [
+      "finance.pdf"
+    ]
+  },
+  {
+    "question": "Where should password issues be reported?",
+    "reference_answer": "helpdesk@demo.example.",
+    "supporting_documents": [
+      "support.pdf"
+    ]
+  },
+  {
+    "question": "What is required to board the shuttle?",
+    "reference_answer": "A valid student ID.",
+    "supporting_documents": [
+      "transport.pdf"
+    ]
+  },
+  {
+    "question": "How many computers are in B204?",
+    "reference_answer": "Twenty computers.",
+    "supporting_documents": [
+      "labs.pdf"
+    ]
+  },
+  {
+    "question": "What time does the library close and the campus shuttle leave?",
+    "reference_answer": "The library closes at 8 PM on weekdays and the shuttle leaves at 5 PM.",
+    "supporting_documents": [
+      "library.pdf",
+      "transport.pdf"
+    ]
+  },
+  {
+    "question": "What is the university vice chancellor salary?",
+    "reference_answer": "I do not know from these documents.",
+    "supporting_documents": []
+  }
+]

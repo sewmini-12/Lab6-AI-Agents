@@ -1,0 +1,11 @@
+.venv/
+rag_env/
+__pycache__/
+*.pyc
+.env
+outputs/
+experiments/
+chroma/
+*.pt
+*.safetensors
+Lab-05/documents/
